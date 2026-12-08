@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { Dish } from '@/entities/dish'
+import { DishPhoneOrderNotice, type Dish } from '@/entities/dish'
 import { AddToCartButton } from '@/features/add-to-cart'
 import { formatPrice, useMenuRefresh } from '@/shared/lib'
 
@@ -36,11 +36,20 @@ export function DishControls({ dish, url }: { dish: Dish; url: string }) {
 				</div>
 			)}
 			<p className='text-text-muted'>{variant.weight}</p>
-			<p className='font-display text-2xl'>{variant.price === null ? 'Цена уточняется' : formatPrice(variant.price)}</p>
-			{(!dish.available || dish.orderBlocked) && <p className='text-text-muted'>Онлайн продажа не доступна</p>}
-			<div className='w-full max-w-sm'>
-				<AddToCartButton dish={dish} variantId={variant.id} layout='pill' />
+			<div className='flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-5'>
+				<p className='font-display text-2xl'>
+					{variant.price === null ? 'Цена уточняется' : formatPrice(variant.price)}
+				</p>
+				{dish.orderBlocked && <DishPhoneOrderNotice />}
 			</div>
+			{!dish.orderBlocked && (
+				<>
+					{!dish.available && <p className='text-text-muted'>Онлайн продажа не доступна</p>}
+					<div className='w-full max-w-sm'>
+						<AddToCartButton dish={dish} variantId={variant.id} layout='pill' />
+					</div>
+				</>
+			)}
 			<button type='button' onClick={copyLink} className='rounded-pill border-border min-h-11 border px-4'>
 				Копировать ссылку
 			</button>

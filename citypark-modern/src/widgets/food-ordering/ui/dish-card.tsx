@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
-import type { Dish } from '@/entities/dish'
+import { DishPhoneOrderNotice, type Dish } from '@/entities/dish'
 import { AddToCartButton } from '@/features/add-to-cart'
 import { cn, formatPrice } from '@/shared/lib'
 import { AppLink, Card } from '@/shared/ui'
@@ -79,19 +79,22 @@ export function DishCard({ dish, eager = false, linked = false }: { dish: Dish; 
 					<p className='text-text-muted mt-0.5 mb-2 flex-1 text-[13px] md:mt-0 md:mb-0 md:text-sm'>{variant.weight}</p>
 				)}
 
-				{/* Desktop: price on the left, round button on the right */}
-				<div className='mt-2.5 hidden items-center justify-between md:flex'>
-					<span className='font-display text-[19px] font-medium'>{price}</span>
-					<AddToCartButton dish={dish} variantId={variant.id} />
-				</div>
-				{/* Mobile: one pill with the price */}
-				<div className='mt-1.5 md:hidden'>
-					{dish.orderBlocked ? (
-						<span className='font-semibold'>{price}</span>
-					) : (
-						<AddToCartButton dish={dish} variantId={variant.id} layout='pill' />
-					)}
-				</div>
+				{dish.orderBlocked ? (
+					<div className='mt-1.5 flex flex-col gap-1 md:mt-2.5'>
+						<span className='md:font-display font-semibold md:text-[19px] md:font-medium'>{price}</span>
+						<DishPhoneOrderNotice />
+					</div>
+				) : (
+					<>
+						<div className='mt-2.5 hidden items-center justify-between md:flex'>
+							<span className='font-display text-[19px] font-medium'>{price}</span>
+							<AddToCartButton dish={dish} variantId={variant.id} />
+						</div>
+						<div className='mt-1.5 md:hidden'>
+							<AddToCartButton dish={dish} variantId={variant.id} layout='pill' />
+						</div>
+					</>
+				)}
 			</div>
 		</Card>
 	)
