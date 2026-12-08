@@ -143,19 +143,51 @@ test('approves a live order with per-dish comments using a simulated API', async
 	const dialog = page.getByRole('dialog')
 	const comment = dialog.getByRole('textbox', { name: 'Комментарий для кухни — Суп' })
 	const approve = dialog.getByRole('button', { name: 'Отправить в IIKO' })
+	const back = dialog.getByRole('button', { name: 'Назад к заказам онлайн' })
+	const dishes = dialog.getByRole('list', { name: 'Состав заказа' })
+	const dish = dishes.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Суп', exact: true }) })
+	await expect(comment).toBeVisible()
+	await expect(approve).toBeInViewport({ ratio: 1 })
+	await expect(async () => {
+		const dishBox = (await dish.boundingBox())!
+		const commentBox = (await comment.boundingBox())!
+		const approveBox = (await approve.boundingBox())!
+		const backBox = (await back.boundingBox())!
+		expect(commentBox.x).toBeGreaterThanOrEqual(dishBox.x)
+		expect(commentBox.width).toBeGreaterThan(dishBox.width - 32)
+		expect(commentBox.x + commentBox.width).toBeLessThanOrEqual(dishBox.x + dishBox.width)
+		expect(await dishes.evaluate((list) => list.scrollWidth)).toBe(await dishes.evaluate((list) => list.clientWidth))
+		expect(approveBox.x).toBe(backBox.x)
+		expect(approveBox.width).toBe(backBox.width)
+		expect(approveBox.y).toBeGreaterThanOrEqual(backBox.y + backBox.height)
+	}).toPass({ timeout: 3000 })
+	const footerPosition = await approve.boundingBox()
+	await dialog.getByText('Блюда для iiko:', { exact: true }).scrollIntoViewIfNeeded()
+	expect(await approve.boundingBox()).toEqual(footerPosition)
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await expect(async () => {
+		const approveBox = (await approve.boundingBox())!
+		const backBox = (await back.boundingBox())!
+		expect(approveBox.x).toBeGreaterThanOrEqual(backBox.x + backBox.width)
+		expect(approveBox.y).toBe(backBox.y)
+	}).toPass({ timeout: 3000 })
+	await page.setViewportSize({ width: 390, height: 844 })
 	await expect(approve).toBeEnabled()
 	await comment.fill('я'.repeat(256))
 	await expect(approve).toBeDisabled()
 	await comment.fill('  Без лука  ')
 	await approve.click()
 	await expect(dialog.getByText('Ошибка комментария')).toBeVisible()
+	const errorToast = page.getByText('Проверьте комментарий', { exact: true })
+	await expect(errorToast).toBeVisible()
 	await expect(comment).toHaveValue('  Без лука  ')
 	await approve.click()
 	await expect(dialog.getByText('В очереди на отправку')).toBeVisible()
 	await expect(dialog.getByText('Без лука')).toBeVisible()
+	await expect(errorToast).toBeHidden()
 	await expect(approve).toHaveCount(0)
 	await expect(page).toHaveURL(/\/orders\/live$/)
-	await dialog.getByRole('button', { name: 'Назад к заказам онлайн' }).click()
+	await back.click()
 	await expect(card.getByText('В очереди на отправку')).toBeVisible()
 	order = { ...order, iikoStatus: 'created' }
 	await expect(card.getByText('Создан в iiko')).toBeVisible()

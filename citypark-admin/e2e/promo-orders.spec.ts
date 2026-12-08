@@ -123,11 +123,14 @@ for (const width of [390, 1440])
 				await expectAmount(page, 'Доставка', order.deliveryPrice)
 				await expectAmount(page, 'Итого', order.total + order.deliveryPrice)
 				await expect(dialog).toContainText(order.address ? order.address.city : 'Самовывоз')
+				const dishes = dialog.getByRole('list', { name: 'Состав заказа' })
 				for (const item of order.items) {
-					const row = dialog.getByRole('row').filter({ hasText: item.name })
-					await expect(row.getByRole('gridcell').nth(2)).toHaveText(formatRub(item.offeredPrice))
-					await expect(row.getByRole('gridcell').nth(3)).toHaveText(formatRub(item.offeredPrice * item.amount))
-					await expect(row.getByRole('gridcell').nth(4)).toHaveText(formatRub(0 - item.discount))
+					const dish = dishes.getByRole('listitem').filter({
+						has: page.getByRole('heading', { name: item.name, exact: true }),
+					})
+					await expect(dish.locator('dd').nth(2)).toHaveText(formatRub(item.offeredPrice))
+					await expect(dish.locator('dd').nth(3)).toHaveText(formatRub(item.offeredPrice * item.amount))
+					await expect(dish.locator('dd').nth(4)).toHaveText(formatRub(0 - item.discount))
 				}
 				expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 				await dialog.getByRole('button', { name: 'Назад к списку' }).click()
@@ -138,7 +141,9 @@ for (const width of [390, 1440])
 				await expect(card).toContainText(formatRub(order.total + order.deliveryPrice))
 			}
 			await page.goto(`/orders/${legacy.id}`)
-			await expect(page.getByRole('dialog').getByRole('columnheader', { name: 'Сумма', exact: true })).toBeVisible()
+			await expect(
+				page.getByRole('list', { name: 'Состав заказа' }).getByText('Сумма', { exact: true }).first()
+			).toBeVisible()
 			await expect(page.getByRole('dialog').getByText('Скидка по промокоду:', { exact: true })).toHaveCount(0)
 			await expectAmount(page, 'Доставка', legacy.deliveryPrice)
 			await expectAmount(page, 'Итого', legacy.total + legacy.deliveryPrice)

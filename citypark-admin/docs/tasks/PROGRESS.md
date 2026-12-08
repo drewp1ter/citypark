@@ -118,3 +118,4 @@ Implementation plan: [Promo codes](../../../citypark-go/docs/tasks/PROMOCODES.md
 
 - [ ] [40 Review paid orders before sending to iiko](40-iiko-order-approval.md) [backend 113]
   - Admin checks, build, and isolated browser checks at 390 and 1440 px pass. The live approval filter returned no orders awaiting approval at either width. Live drawer and submission acceptance remain pending an eligible test order.
+  - Updated the drawer layout so kitchen comments fit without horizontal scrolling and the approval button stays in the footer. The simulated approval flow passed at 390 px, with footer positioning also checked at 1440 px. The configured backend was unreachable for live verification of this change.

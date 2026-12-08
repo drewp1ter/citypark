@@ -1,9 +1,9 @@
-import { Button, Drawer, Skeleton, Table, TextArea } from '@heroui/react'
+import { Button, Drawer, Skeleton, TextArea, toast } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../../shared/api'
 import type { components } from '../../../shared/api/schema'
 import { formatDateTime, formatRub } from '../../../shared/lib/format'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toastError } from '../../../shared/ui/toast'
 import { iikoStatusLabel } from '../../../shared/lib/iiko-status'
 import { orderQuery, useApproveOrder } from '../api'
@@ -21,11 +21,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 	)
 }
 
-function OrderBody({ order }: { order: Order }) {
+function OrderBody({ order, closeButton }: { order: Order; closeButton: React.ReactNode }) {
 	const hasPromo = order.promoCode !== null
 	const editable = order.iikoStatus === 'awaiting_approval'
 	const [comments, setComments] = useState<Record<number, string>>({})
 	const [excluded, setExcluded] = useState<number[]>([])
+	const approvalErrorToast = useRef<string | null>(null)
 	const approval = useApproveOrder(order.id)
 	const included = order.items.filter((item) =>
 		editable ? !excluded.includes(item.productId) : !item.excludedFromIiko
@@ -41,156 +42,171 @@ function OrderBody({ order }: { order: Order }) {
 	})
 	const tooLong = itemComments.some(({ comment }) => Array.from(comment).length > 255)
 	const errors = approval.error instanceof ApiError ? approval.error.fields : {}
+
+	function approveOrder() {
+		if (approvalErrorToast.current !== null) {
+			toast.close(approvalErrorToast.current)
+			approvalErrorToast.current = null
+		}
+		approval.mutate(
+			{ excludedProductIds: excluded, itemComments },
+			{
+				onError: (error) => {
+					approvalErrorToast.current = toastError(error)
+				},
+			}
+		)
+	}
+
 	return (
-		<div className='flex flex-col gap-4'>
-			<div className='flex flex-wrap items-center gap-2'>
-				<StatusChip status={order.status} />
-				{order.iikoStatus && (
-					<span role='status' className='text-sm'>
-						{iikoStatusLabel(order.iikoStatus)}
-					</span>
-				)}
-				<span className='text-sm text-muted'>{formatDateTime(order.createdAt)}</span>
-			</div>
-			<dl className='grid gap-3 sm:grid-cols-2'>
-				<Field label='Клиент'>{order.customer.name}</Field>
-				<Field label='Телефон'>
-					<a href={`tel:${order.customer.phone}`} className='text-accent hover:underline'>
-						{order.customer.phone}
-					</a>
-				</Field>
-				<Field label='Адрес'>{addressText(order)}</Field>
-				{order.comment !== '' && <Field label='Комментарий'>{order.comment}</Field>}
-			</dl>
-			<Table>
-				<Table.ScrollContainer>
-					<Table.Content aria-label='Состав заказа'>
-						<Table.Header>
-							<Table.Column isRowHeader>Блюдо</Table.Column>
-							<Table.Column>Категория</Table.Column>
-							<Table.Column>Кол-во</Table.Column>
-							<Table.Column>Цена</Table.Column>
-							<Table.Column>{hasPromo ? 'До скидки' : 'Сумма'}</Table.Column>
-							{hasPromo && <Table.Column>Скидка по промокоду</Table.Column>}
-						</Table.Header>
-						<Table.Body>
-							{order.items.map((item) => {
-								const id = item.productId
-								const omitted = editable ? excluded.includes(id) : item.excludedFromIiko
-								const comment = comments[id] ?? ''
-								const commentError =
-									Array.from(comment.trim()).length > 255 ? 'Введите до 255 символов.' : errors[`itemComments.${id}`]
-								return (
-									<Table.Row key={item.productId} id={item.productId}>
-										<Table.Cell>
-											<div className='flex min-w-40 flex-col items-start gap-1'>
-												<span>{item.name}</span>
-												{item.isOnStopList && <span className='text-sm text-warning'>В стоп-листе iiko</span>}
-												{omitted && (
-													<span className='text-sm text-muted'>
-														{editable ? 'Не будет отправлено в iiko' : 'Исключено из отправки в iiko'}
-													</span>
-												)}
-												{editable && (omitted || item.isOnStopList) && (
-													<Button
-														size='sm'
-														variant='secondary'
-														aria-label={`${omitted ? 'Включить в отправку' : 'Не создавать в iiko'} — ${item.name}`}
-														isDisabled={approval.isPending}
-														onPress={() =>
-															setExcluded((ids) => (omitted ? ids.filter((value) => value !== id) : [...ids, id]))
-														}
-													>
-														{omitted ? 'Включить в отправку' : 'Не создавать в iiko'}
-													</Button>
-												)}
-												{editable && !omitted && (
-													<>
-														<label htmlFor={`iiko-comment-${id}`} className='text-sm'>
-															Комментарий для кухни
-														</label>
-														<TextArea
-															id={`iiko-comment-${id}`}
-															value={comment}
-															aria-label={`Комментарий для кухни — ${item.name}`}
-															aria-describedby={commentError ? `iiko-comment-error-${id}` : undefined}
-															aria-invalid={Boolean(commentError)}
-															disabled={approval.isPending}
-															onChange={(event) => setComments((draft) => ({ ...draft, [id]: event.target.value }))}
-														/>
-														{commentError && (
-															<span id={`iiko-comment-error-${id}`} className='text-sm text-danger'>
-																{commentError}
-															</span>
-														)}
-													</>
-												)}
-												{!editable && item.iikoComment && (
-													<span className='text-sm wrap-anywhere whitespace-pre-wrap'>{item.iikoComment}</span>
-												)}
-											</div>
-										</Table.Cell>
-										<Table.Cell>{item.categoryName}</Table.Cell>
-										<Table.Cell>{item.amount}</Table.Cell>
-										<Table.Cell>{formatRub(item.offeredPrice)}</Table.Cell>
-										<Table.Cell>{formatRub(item.offeredPrice * item.amount)}</Table.Cell>
-										{hasPromo && <Table.Cell>{formatRub(0 - item.discount)}</Table.Cell>}
-									</Table.Row>
-								)
-							})}
-						</Table.Body>
-					</Table.Content>
-				</Table.ScrollContainer>
-			</Table>
-			<dl aria-label='Итоги заказа' className='flex flex-col gap-1 text-right'>
-				{hasPromo && (
-					<>
-						<div>
-							<dt className='inline text-muted'>Блюда до скидки: </dt>
-							<dd className='inline'>{formatRub(order.subtotal)}</dd>
-						</div>
-						<div>
-							<dt className='inline text-muted'>Промокод: </dt>
-							<dd className='inline wrap-anywhere'>{order.promoCode}</dd>
-						</div>
-						<div>
-							<dt className='inline text-muted'>Скидка по промокоду: </dt>
-							<dd className='inline'>{formatRub(0 - order.discount)}</dd>
-						</div>
-						<div>
-							<dt className='inline text-muted'>Блюда со скидкой: </dt>
-							<dd className='inline'>{formatRub(order.total)}</dd>
-						</div>
-					</>
-				)}
-				<div>
-					<dt className='inline text-muted'>Доставка: </dt>
-					<dd className='inline'>{formatRub(order.deliveryPrice)}</dd>
+		<>
+			<Drawer.Body className='grid content-start gap-4'>
+				<div className='flex flex-wrap items-center gap-2'>
+					<StatusChip status={order.status} />
+					{order.iikoStatus && (
+						<span role='status' className='text-sm'>
+							{iikoStatusLabel(order.iikoStatus)}
+						</span>
+					)}
+					<span className='text-sm text-muted'>{formatDateTime(order.createdAt)}</span>
 				</div>
-				<div className='text-lg font-semibold'>
-					<dt className='inline'>{order.iikoStatus ? 'Оплачено: ' : 'Итого: '}</dt>
-					<dd className='inline'>{formatRub(order.total + order.deliveryPrice)}</dd>
-				</div>
-				{order.iikoStatus && (
+				<dl className='grid gap-3 sm:grid-cols-2'>
+					<Field label='Клиент'>{order.customer.name}</Field>
+					<Field label='Телефон'>
+						<a href={`tel:${order.customer.phone}`} className='text-accent hover:underline'>
+							{order.customer.phone}
+						</a>
+					</Field>
+					<Field label='Адрес'>{addressText(order)}</Field>
+					{order.comment !== '' && <Field label='Комментарий'>{order.comment}</Field>}
+				</dl>
+				<ul role='list' aria-label='Состав заказа' className='flex flex-col gap-2'>
+					{order.items.map((item) => {
+						const id = item.productId
+						const omitted = editable ? excluded.includes(id) : item.excludedFromIiko
+						const comment = comments[id] ?? ''
+						const commentError =
+							Array.from(comment.trim()).length > 255 ? 'Введите до 255 символов.' : errors[`itemComments.${id}`]
+						return (
+							<li key={id} className='flex flex-col gap-2 rounded-xl border border-border bg-surface p-3'>
+								<h3 className='font-medium wrap-anywhere'>{item.name}</h3>
+								<dl className='grid grid-cols-2 gap-2 text-sm sm:flex sm:flex-wrap sm:gap-x-5'>
+									<div className='col-span-2'>
+										<dt className='text-muted'>Категория</dt>
+										<dd className='wrap-anywhere'>{item.categoryName}</dd>
+									</div>
+									<Field label='Кол-во'>{item.amount}</Field>
+									<Field label='Цена'>{formatRub(item.offeredPrice)}</Field>
+									<Field label={hasPromo ? 'До скидки' : 'Сумма'}>{formatRub(item.offeredPrice * item.amount)}</Field>
+									{hasPromo && <Field label='Скидка по промокоду'>{formatRub(0 - item.discount)}</Field>}
+								</dl>
+								{item.isOnStopList && <span className='text-sm text-warning'>В стоп-листе iiko</span>}
+								{omitted && (
+									<span className='text-sm text-muted'>
+										{editable ? 'Не будет отправлено в iiko' : 'Исключено из отправки в iiko'}
+									</span>
+								)}
+								{editable && (omitted || item.isOnStopList) && (
+									<Button
+										className='self-start'
+										size='sm'
+										variant='secondary'
+										aria-label={`${omitted ? 'Включить в отправку' : 'Не создавать в iiko'} — ${item.name}`}
+										isDisabled={approval.isPending}
+										onPress={() => setExcluded((ids) => (omitted ? ids.filter((value) => value !== id) : [...ids, id]))}
+									>
+										{omitted ? 'Включить в отправку' : 'Не создавать в iiko'}
+									</Button>
+								)}
+								{editable && !omitted && (
+									<div className='flex flex-col gap-1'>
+										<label htmlFor={`iiko-comment-${id}`} className='text-sm'>
+											Комментарий для кухни
+										</label>
+										<TextArea
+											className='w-full resize-y'
+											rows={2}
+											id={`iiko-comment-${id}`}
+											value={comment}
+											aria-label={`Комментарий для кухни — ${item.name}`}
+											aria-describedby={commentError ? `iiko-comment-error-${id}` : undefined}
+											aria-invalid={Boolean(commentError)}
+											disabled={approval.isPending}
+											onChange={(event) => setComments((draft) => ({ ...draft, [id]: event.target.value }))}
+										/>
+										{commentError && (
+											<span id={`iiko-comment-error-${id}`} className='text-sm text-danger'>
+												{commentError}
+											</span>
+										)}
+									</div>
+								)}
+								{!editable && item.iikoComment && (
+									<span className='text-sm wrap-anywhere whitespace-pre-wrap'>{item.iikoComment}</span>
+								)}
+							</li>
+						)
+					})}
+				</ul>
+				<dl aria-label='Итоги заказа' className='flex flex-col gap-1 text-right'>
+					{hasPromo && (
+						<>
+							<div>
+								<dt className='inline text-muted'>Блюда до скидки: </dt>
+								<dd className='inline'>{formatRub(order.subtotal)}</dd>
+							</div>
+							<div>
+								<dt className='inline text-muted'>Промокод: </dt>
+								<dd className='inline wrap-anywhere'>{order.promoCode}</dd>
+							</div>
+							<div>
+								<dt className='inline text-muted'>Скидка по промокоду: </dt>
+								<dd className='inline'>{formatRub(0 - order.discount)}</dd>
+							</div>
+							<div>
+								<dt className='inline text-muted'>Блюда со скидкой: </dt>
+								<dd className='inline'>{formatRub(order.total)}</dd>
+							</div>
+						</>
+					)}
 					<div>
-						<dt className='inline text-muted'>Блюда для iiko: </dt>
-						<dd className='inline'>{formatRub(foodTotal)}</dd>
+						<dt className='inline text-muted'>Доставка: </dt>
+						<dd className='inline'>{formatRub(order.deliveryPrice)}</dd>
 					</div>
+					<div className='text-lg font-semibold'>
+						<dt className='inline'>{order.iikoStatus ? 'Оплачено: ' : 'Итого: '}</dt>
+						<dd className='inline'>{formatRub(order.total + order.deliveryPrice)}</dd>
+					</div>
+					{order.iikoStatus && (
+						<div>
+							<dt className='inline text-muted'>Блюда для iiko: </dt>
+							<dd className='inline'>{formatRub(foodTotal)}</dd>
+						</div>
+					)}
+				</dl>
+			</Drawer.Body>
+			<Drawer.Footer className={editable ? 'border-t border-border pt-3' : undefined}>
+				{editable ? (
+					<div className='flex w-full flex-col gap-2'>
+						{included.length === 0 && (
+							<p className='text-sm text-muted sm:text-right'>Для отправки выберите хотя бы одно блюдо</p>
+						)}
+						<div className='flex flex-col gap-2 sm:flex-row sm:justify-end [&>button]:max-sm:w-full'>
+							{closeButton}
+							<Button
+								isPending={approval.isPending}
+								isDisabled={approval.isPending || included.length === 0 || tooLong}
+								onPress={approveOrder}
+							>
+								Отправить в IIKO
+							</Button>
+						</div>
+					</div>
+				) : (
+					closeButton
 				)}
-			</dl>
-			{editable && (
-				<div className='flex flex-col items-start gap-2'>
-					{included.length === 0 && <p>Для отправки выберите хотя бы одно блюдо</p>}
-					<Button
-						isPending={approval.isPending}
-						isDisabled={approval.isPending || included.length === 0 || tooLong}
-						onPress={() => approval.mutate({ excludedProductIds: excluded, itemComments }, { onError: toastError })}
-					>
-						Отправить в IIKO
-					</Button>
-				</div>
-			)}
-		</div>
+			</Drawer.Footer>
+		</>
 	)
 }
 
@@ -207,6 +223,11 @@ export function OrderDetails({
 	const id = /^\d+$/.test(orderId) ? Number(orderId) : null
 	const query = useQuery({ ...orderQuery(id ?? 0), enabled: id !== null })
 	const notFound = id === null || (query.error instanceof ApiError && query.error.status === 404)
+	const closeButton = (
+		<Button variant='secondary' onPress={onClose}>
+			{closeLabel}
+		</Button>
+	)
 
 	let body
 	if (notFound) {
@@ -228,8 +249,6 @@ export function OrderDetails({
 				))}
 			</div>
 		)
-	} else {
-		body = <OrderBody key={query.data.id} order={query.data} />
 	}
 
 	return (
@@ -240,12 +259,14 @@ export function OrderDetails({
 					<Drawer.Header>
 						<Drawer.Heading>{notFound ? 'Заказ' : `Заказ № ${orderId}`}</Drawer.Heading>
 					</Drawer.Header>
-					<Drawer.Body>{body}</Drawer.Body>
-					<Drawer.Footer>
-						<Button variant='secondary' onPress={onClose}>
-							{closeLabel}
-						</Button>
-					</Drawer.Footer>
+					{!body && query.data ? (
+						<OrderBody key={query.data.id} order={query.data} closeButton={closeButton} />
+					) : (
+						<>
+							<Drawer.Body>{body}</Drawer.Body>
+							<Drawer.Footer>{closeButton}</Drawer.Footer>
+						</>
+					)}
 				</Drawer.Dialog>
 			</Drawer.Content>
 		</Drawer.Backdrop>
