@@ -2173,7 +2173,7 @@ Returns the content blocks, ordered by page, then by the block's position, then 
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `page` | string (query) | no | only the blocks of this page (`home`, `hotel`); all blocks when omitted; an unknown page gives `[]` |
+| `page` | string (query) | no | only the blocks of this page (`home`, `hotel`, `restaurant`); all blocks when omitted; an unknown page gives `[]` |
 
 **Response 200**
 

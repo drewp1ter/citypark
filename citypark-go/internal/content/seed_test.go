@@ -10,24 +10,25 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jmoiron/sqlx"
+	"github.com/pressly/goose/v3"
 
 	"github.com/drewp1ter/citypark-go/internal/auth"
 	"github.com/drewp1ter/citypark-go/internal/clock"
 	"github.com/drewp1ter/citypark-go/internal/testutil"
 	"github.com/drewp1ter/citypark-go/internal/upload"
+	"github.com/drewp1ter/citypark-go/migrations"
 )
 
-// seededBlocks is the number of entries in citypark-modern/src/entities/content/model/blocks.data.ts (46 on the home
-// page and 55 on the hotel page), written under citypark-modern task 16 in docs/tasks/PROGRESS.md.
 const (
-	seededBlocks = 101
-	seededPages  = 2
+	restaurantSeedBlocks = 32
+	seededBlocks         = 46 + 55 + restaurantSeedBlocks
+	seededPages          = 3
 )
 
-// seededDB returns the migrated database. NewDB does not truncate content_blocks, so the migration's rows are there.
+// seededDB uses an isolated schema so imported site content cannot override migration defaults.
 func seededDB(t *testing.T) (*sqlx.DB, *upload.Storage) {
 	t.Helper()
-	return testutil.NewDB(t), upload.NewStorage(t.TempDir(), testBase)
+	return testutil.NewContentDB(t), upload.NewStorage(t.TempDir(), testBase)
 }
 
 func TestSeedBlocks(t *testing.T) {
@@ -123,6 +124,78 @@ func TestSeedBlocksValid(t *testing.T) {
 			t.Errorf("%s: validated value %q differs from the stored %q", b.Key, got, b.TextValue)
 		}
 	}
+}
+
+func TestRestaurantSeedBlocks(t *testing.T) {
+	db, uploads := seededDB(t)
+	router := chi.NewRouter()
+	NewHandler(db, uploads, nil).Routes(router)
+
+	rec := testutil.DoJSON(t, router, http.MethodGet, "/content/blocks?page=restaurant", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body %s", rec.Code, rec.Body)
+	}
+	var blocks []blockResponse
+	testutil.Decode(t, rec, &blocks)
+	if len(blocks) != restaurantSeedBlocks {
+		t.Fatalf("got %d restaurant blocks, want %d", len(blocks), restaurantSeedBlocks)
+	}
+	for _, block := range blocks {
+		if block.Page != "restaurant" || !strings.HasPrefix(block.Key, "restaurant.") {
+			t.Errorf("unexpected restaurant block: %+v", block)
+		}
+	}
+	title := blocks[0]
+	if title.Key != "restaurant.hero.title" || title.Type != TypeLines ||
+		!reflect.DeepEqual(title.Value, []any{"Ресторан", "и летнее", "кафе"}) {
+		t.Errorf("first block = %+v, want hero title", title)
+	}
+	hall := blocks[3]
+	if hall.Key != "restaurant.hero.hall-photo" || hall.Type != TypeImage || hall.Image == nil ||
+		hall.Image.URL != "/images/restaurant-hall.jpg" || hall.Image.Alt != "Зал ресторана" {
+		t.Errorf("fourth block = %+v, want hall photo", hall)
+	}
+	if blocks[15].Section != "Ресторан и летнее кафе" || blocks[24].Section != "Банкеты" ||
+		blocks[len(blocks)-1].Key != "restaurant.banquets.corporate-text" {
+		t.Error("restaurant blocks are out of section order")
+	}
+}
+
+func TestRestaurantContentMigration(t *testing.T) {
+	db, _ := seededDB(t)
+	ctx := t.Context()
+	provider, err := goose.NewProvider(goose.DialectPostgres, db.DB, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.DownTo(ctx, 47); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE content_blocks SET text_value = 'Edited' WHERE key = 'home.hero.lead'`); err != nil {
+		t.Fatal(err)
+	}
+	check := func(wantRestaurant int) {
+		t.Helper()
+		var restaurant, other int
+		err := db.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE page = 'restaurant'),
+			count(*) FILTER (WHERE page <> 'restaurant') FROM content_blocks`).Scan(&restaurant, &other)
+		if err != nil || restaurant != wantRestaurant || other != seededBlocks-restaurantSeedBlocks {
+			t.Fatalf("restaurant blocks = %d, other blocks = %d, error = %v", restaurant, other, err)
+		}
+		var home string
+		if err := db.GetContext(ctx, &home, `SELECT text_value FROM content_blocks WHERE key = 'home.hero.lead'`); err != nil || home != "Edited" {
+			t.Fatalf("homepage edit = %q, error = %v", home, err)
+		}
+	}
+	check(0)
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	check(restaurantSeedBlocks)
+	if _, err := provider.DownTo(ctx, 47); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
 }
 
 func TestSeedKeysUnique(t *testing.T) {

@@ -3492,8 +3492,9 @@ paths:
     get:
       summary: List content blocks
       description: >-
-        Role: public. Ordered by page, sort and key. `?page=home` keeps one page; an unknown page gives `[]`. Replace
-        the price placeholders (`{{smokingFine}}`, ...) in `text`, `lines` and `richtext` values before showing them.
+        Role: public. Ordered by page, sort and key. Filter by `home`, `hotel`, or `restaurant` using the `page`
+        parameter. An unknown page gives `[]`. Replace price placeholders (`{{smokingFine}}`, ...) in `text`,
+        `lines` and `richtext` values before showing them.
       tags: [content]
       parameters:
         - name: page

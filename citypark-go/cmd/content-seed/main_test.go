@@ -41,6 +41,9 @@ func TestProductionBundle(t *testing.T) {
 		if err := db.Get(&count, `SELECT count(*) FROM news`); err != nil || count != 76 {
 			t.Fatalf("news %d: %v", count, err)
 		}
+		if err := db.Get(&count, `SELECT count(*) FROM content_blocks WHERE page = 'restaurant'`); err != nil || count != 32 {
+			t.Fatalf("restaurant blocks %d: %v", count, err)
+		}
 		if err := db.Get(&count, `SELECT count(*) FROM addresses WHERE address='preserve'`); err != nil || count != 1 {
 			t.Fatalf("excluded addresses %d: %v", count, err)
 		}

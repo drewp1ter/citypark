@@ -271,6 +271,12 @@ Implementation plan: [My addresses](MY_ADDRESSES.md). Tasks 96–98 form one bac
 - [x] [109 Preserve shared dish images](109-shared-dish-images.md) [108]
   - Migration 39 preserves image rows and allows shared URLs per product; sync keeps stable associations and removes stale associations independently while preserving manual images. Catalog read, repeat-sync, cleanup, rollback and database-error regressions pass. Formatting/build/vet and fresh full serial suite pass; iiko coverage 95.1%. No live sync or deployment performed; deploy backend/migration together and sync the menu to restore missing images.
 
+## Restaurant page content
+
+- [x] [115 Seed restaurant page content](115-restaurant-content.md)
+  - Migration 48 adds 32 blocks. API filtering, seed validation, rollback, and production bundle restore pass.
+    Formatting, build, vet, and the full serial PostgreSQL suite pass. Coverage is content 96.5% and apidocs 100%.
+
 ## Yandex ID
 
 - [ ] [110 Yandex ID sign-in](110-yandex-sign-in.md)
