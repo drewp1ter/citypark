@@ -1,7 +1,9 @@
+import { restaurantBlocks } from './restaurant-blocks.data'
 import type { Block } from './types'
 
 /** Copy of the site, ordered as it appears on the page. Plain data: it is the source of the citypark-go migration. */
 export const blocks: readonly Block[] = [
+	...restaurantBlocks,
 	{
 		key: 'home.hero.title',
 		section: 'Первый экран',

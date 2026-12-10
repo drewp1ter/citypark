@@ -19,7 +19,7 @@ export type Block = BlockBase &
 		| { type: 'image'; image: Photo }
 	)
 
-export type ContentPage = 'home' | 'hotel'
+export type ContentPage = 'home' | 'hotel' | 'restaurant'
 
 export type PageContent = {
 	/** Plain text with placeholders filled; '' when the key is missing. */

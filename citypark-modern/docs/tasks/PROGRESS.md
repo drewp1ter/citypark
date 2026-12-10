@@ -246,6 +246,12 @@ Remaining priorities and deployment acceptance: [Search discovery](../SEARCH_DIS
   - Implementation, visibility harness, check and production build pass (2026-11-17). Harness covers pagination, hidden categories/items, saved homepage selections, ID lookups, stale carts and restoration.
   - Owner-started backend is reachable and exposes isHidden on all 259 products. Read-only production browser checks pass at 390/1440px in light/dark themes: menu search, dish detail and unknown-ID 404. Sitemap includes the visible dish. Live menu has 246 dishes in visible categories and no individually hidden dishes; hidden cases are covered by the harness and backend tests. No catalog sync/writes, orders, payments or deployment performed.
 
+## Restaurant page content
+
+- [ ] [77 Render editable restaurant page content](77-restaurant-content.md) [backend 115]
+  - Checks and production build pass with cached fonts. The restaurant flow and fallback render pass at 390 px and
+    1440 px in both themes. Verification of saved edits after revalidation is pending because the configured API refuses connections.
+
 ## Yandex ID
 
 - [ ] [75 Yandex ID sign-in](75-yandex-sign-in.md) [backend 110]
