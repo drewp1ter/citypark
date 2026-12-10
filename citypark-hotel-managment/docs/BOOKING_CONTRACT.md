@@ -41,8 +41,8 @@ availability checks do not establish that concurrent posting is safe.
 
 - Required guest/contact values: name and phone. Send an empty `guest.email` string when no address is supplied. No passport fields, child-age
   or extra-bed questions. Keep one exact total `guests` count from the room search.
-  Capacity limits: single/single-balcony 1, twin/Euro 2; VIP 4, matching the existing
-  site description. Do not derive capacity from the shared 1C room-type reference.
+  Single, single-balcony, twin and Euro rooms accommodate up to two guests. VIP
+  accommodates up to four. Use the website room type to determine capacity.
 - Dates only; minimum one night and no business maximum stay. Earliest arrival is
   today in `Europe/Moscow`. There is no business limit on how far ahead arrival
   or departure may be booked (owner revision, 2026-11-16); the earlier six-month

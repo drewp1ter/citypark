@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { todayInMoscow } from '@/shared/lib'
 
-export const bookingCapacities = { single: 1, 'single-balcony': 1, 'double-twin': 2, 'double-euro': 2, vip: 4 } as const
+export const bookingCapacities = { single: 2, 'single-balcony': 2, 'double-twin': 2, 'double-euro': 2, vip: 4 } as const
 export const bookingRoomIds = ['single', 'single-balcony', 'double-twin', 'double-euro', 'vip'] as const
 export const bookingUuid = z
 	.string()

@@ -7,6 +7,17 @@ import (
 	"github.com/drewp1ter/citypark-go/internal/money"
 )
 
+func roomCapacity(roomTypeID string) int {
+	switch roomTypeID {
+	case "single", "single-balcony", "double-twin", "double-euro":
+		return 2
+	case "vip":
+		return 4
+	default:
+		return 0
+	}
+}
+
 type AvailabilityRequest struct {
 	RoomTypeID string `json:"roomTypeId" validate:"required"`
 	CheckIn    string `json:"checkIn" validate:"required"`

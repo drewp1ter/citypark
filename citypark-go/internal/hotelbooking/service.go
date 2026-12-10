@@ -66,7 +66,7 @@ type ipKey struct{}
 
 func requestIP(ctx context.Context) string { ip, _ := ctx.Value(ipKey{}).(string); return digest(ip) }
 func (s *Service) stay(req QuoteRequest) (int, error) {
-	capacity := map[string]int{"single": 1, "single-balcony": 1, "double-twin": 2, "double-euro": 2, "vip": 4}[req.RoomTypeID]
+	capacity := roomCapacity(req.RoomTypeID)
 	in, e1 := time.Parse("2006-01-02", req.CheckIn)
 	out, e2 := time.Parse("2006-01-02", req.CheckOut)
 	loc, _ := time.LoadLocation("Europe/Moscow")

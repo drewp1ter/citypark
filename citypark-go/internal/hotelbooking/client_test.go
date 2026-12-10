@@ -57,16 +57,23 @@ func TestClientAvailability(t *testing.T) {
 	}
 }
 func TestClientCreate(t *testing.T) {
-	for _, status := range []int{200, 201} {
+	for _, tc := range []struct {
+		status   int
+		roomType string
+		guests   int
+	}{{200, "single-balcony", 1}, {201, "single-balcony", 1}, {201, "single", 2}, {201, "single-balcony", 2}} {
+		request, reservation := testRequest(), testReservation()
+		request.RoomTypeID, request.Guests = tc.roomType, tc.guests
+		reservation.RoomTypeID, reservation.Guests = tc.roomType, tc.guests
 		client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 			var got CreateRequest
-			if r.Method != "POST" || r.URL.Path != "/hs/booking/v1/reservations" || json.NewDecoder(r.Body).Decode(&got) != nil || got != testRequest() {
+			if r.Method != "POST" || r.URL.Path != "/hs/booking/v1/reservations" || json.NewDecoder(r.Body).Decode(&got) != nil || got != request {
 				t.Error("incorrect create request or kopeck serialization")
 			}
-			writeJSON(w, status, testReservation())
+			writeJSON(w, tc.status, reservation)
 		})
-		got, err := client.Create(context.Background(), testRequest())
-		if err != nil || got != testReservation() {
+		got, err := client.Create(context.Background(), request)
+		if err != nil || got != reservation {
 			t.Fatalf("create: %+v %v", got, err)
 		}
 	}
@@ -230,32 +237,39 @@ func TestClientCredentialIsolation(t *testing.T) {
 	}
 }
 func TestClientAmbiguousCreateRecovery(t *testing.T) {
-	var creates atomic.Int32
-	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" {
-			creates.Add(1)
-			var req CreateRequest
-			if json.NewDecoder(r.Body).Decode(&req) != nil || req.IdempotencyKey != testKey {
-				t.Error("changed recovery key")
+	for _, roomType := range []string{"single", "single-balcony"} {
+		t.Run(roomType, func(t *testing.T) {
+			request, reservation := testRequest(), testReservation()
+			request.RoomTypeID, request.Guests = roomType, 2
+			reservation.RoomTypeID, reservation.Guests = roomType, 2
+			var creates atomic.Int32
+			client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "POST" {
+					writeJSON(w, 200, reservation)
+					return
+				}
+				var got CreateRequest
+				if json.NewDecoder(r.Body).Decode(&got) != nil || got != request {
+					t.Errorf("incorrect create request: %+v", got)
+				}
+				creates.Add(1)
+				conn, _, err := w.(http.Hijacker).Hijack()
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				_ = conn.Close()
+			})
+			_, err := client.Create(context.Background(), request)
+			var ambiguous *AmbiguousCreateError
+			if !errors.As(err, &ambiguous) || creates.Load() != 1 {
+				t.Fatalf("ambiguous create retried: %v, %d", err, creates.Load())
 			}
-			conn, _, err := w.(http.Hijacker).Hijack()
-			if err != nil {
-				t.Error(err)
-				return
+			got, err := client.Lookup(context.Background(), testKey)
+			if err != nil || got != reservation || creates.Load() != 1 {
+				t.Fatalf("same-key recovery failed: %+v, %v", got, err)
 			}
-			_ = conn.Close()
-			return
-		}
-		writeJSON(w, 200, testReservation())
-	})
-	_, err := client.Create(context.Background(), testRequest())
-	var ambiguous *AmbiguousCreateError
-	if !errors.As(err, &ambiguous) || creates.Load() != 1 {
-		t.Fatalf("ambiguous create retried: %v, %d", err, creates.Load())
-	}
-	got, err := client.Lookup(context.Background(), testKey)
-	if err != nil || got != testReservation() || creates.Load() != 1 {
-		t.Fatalf("same-key recovery failed: %v", err)
+		})
 	}
 }
 
@@ -264,7 +278,7 @@ func TestReservationValidation(t *testing.T) {
 		func(r *Reservation) { r.ReservationID = "bad" },
 		func(r *Reservation) { r.Status = "cancelled" },
 		func(r *Reservation) { r.Guests = 0 },
-		func(r *Reservation) { r.Guests = 2 },
+		func(r *Reservation) { r.Guests = 3 },
 		func(r *Reservation) { r.RoomTypeID = "unknown" },
 		func(r *Reservation) { r.CheckIn = "invalid" },
 		func(r *Reservation) { r.CheckOut = "invalid" },

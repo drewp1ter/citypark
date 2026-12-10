@@ -3926,8 +3926,9 @@ Role: public; booking-context header required. No query parameters.
 Required body: `roomTypeId` (`single`, `single-balcony`, `double-twin`,
 `double-euro`, `vip`), `checkIn`, `checkOut` (Gregorian `YYYY-MM-DD`, years
 0001–3999), and integer `guests`. Arrival must be today or later in
-Europe/Moscow; checkout must follow arrival. Capacities: single/single-balcony 1,
-twin/Euro 2, VIP 4. No business maximum stay or advance horizon. Nights are calendar
+Europe/Moscow; checkout must follow arrival. Single, single-balcony, twin and Euro
+rooms accommodate up to two guests. VIP accommodates up to four. No business
+maximum stay or advance horizon. Nights are calendar
 date differences, independent of 1C's configured check-in/out clock times.
 
 ```json
@@ -3940,7 +3941,8 @@ date differences, independent of 1C's configured check-in/out clock times.
 {"quoteId":"1d2c6be4-b903-4eb2-9145-02176cc397eb","expiresAt":"2026-11-22T21:09:00Z","roomTypeId":"single-balcony","checkIn":"2026-12-01","checkOut":"2026-12-03","guests":1,"available":true,"price":{"currency":"RUB","nights":2,"pricePerNight":4000,"total":8000}}
 ```
 
-A quote lasts ten minutes. Go reads the admin-managed `rooms.price_kopecks` rate,
+A quote lasts ten minutes. Go reads the admin-managed `rooms.price_kopecks` nightly
+room rate, which applies regardless of guest count,
 checks positive rates and integer multiplication overflow, and asks 1C for
 whole-stay availability. Public prices are rubles. Availability is advisory until
 creation commits. Occupied inventory returns 409 `ROOM_UNAVAILABLE`, with no quote.

@@ -203,16 +203,26 @@ func TestQuoteCalendarBounds(t *testing.T) {
 }
 func TestQuoteCapacity(t *testing.T) {
 	h := newBooking(t)
-	for _, id := range []string{"single", "single-balcony", "double-twin", "double-euro", "vip", "missing"} {
+	for _, tc := range []struct {
+		id  string
+		max int
+	}{{"single", 2}, {"single-balcony", 2}, {"double-twin", 2}, {"double-euro", 2}, {"vip", 4}, {"missing", 0}} {
+		var oneGuestPrice PublicPrice
 		for _, guests := range []int{0, 1, 2, 3, 4, 5} {
 			req := stayRequest()
-			req.RoomTypeID, req.Guests = id, guests
-			max := map[string]int{"single": 1, "single-balcony": 1, "double-twin": 2, "double-euro": 2, "vip": 4}[id]
-			rec := h.request("POST", "/quotes", h.token, req)
-			if guests > 0 && guests <= max {
-				checkCode(t, rec, 200, "")
-			} else {
-				checkCode(t, rec, 400, "INVALID_REQUEST")
+			req.RoomTypeID, req.Guests = tc.id, guests
+			if guests == 0 || guests > tc.max {
+				checkCode(t, h.request("POST", "/quotes", h.token, req), 400, "INVALID_REQUEST")
+				continue
+			}
+			quote := h.quote(req)
+			if quote.RoomTypeID != tc.id || quote.Guests != guests {
+				t.Fatalf("incorrect room type or occupancy: %+v", quote)
+			}
+			if guests == 1 {
+				oneGuestPrice = quote.Price
+			} else if quote.Price != oneGuestPrice {
+				t.Fatalf("%s for %d guests: price %+v, want %+v", tc.id, guests, quote.Price, oneGuestPrice)
 			}
 		}
 	}
@@ -265,6 +275,7 @@ func TestCreateRateChange(t *testing.T) {
 func TestCreateIdempotency(t *testing.T) {
 	h := newBooking(t)
 	stay := stayRequest()
+	stay.Guests = 2
 	stay.CheckIn, stay.CheckOut = "2026-11-23", "2026-11-25"
 	q := h.quote(stay)
 	h.clock.now = h.clock.now.Add(time.Minute) // Arrival is now today in Moscow.
@@ -276,8 +287,11 @@ func TestCreateIdempotency(t *testing.T) {
 	if result.Status != "confirmed" || result.ReservationID == "" || result.ReservationNumber != "00000001234" || result.Price.Total != 800000 || result.ConfirmationEmailStatus != "pending" {
 		t.Fatalf("result %+v", result)
 	}
+	if result.Guests != stay.Guests {
+		t.Fatalf("confirmed guests = %d, want %d", result.Guests, stay.Guests)
+	}
 	sent := h.client.requests[0]
-	if sent.Guest != (Guest{"Иван Иванов", "Ivan@example.com", "+79180000000"}) || sent.Price.TotalKopecks != 800000 {
+	if sent.Guest != (Guest{"Иван Иванов", "Ivan@example.com", "+79180000000"}) || sent.Price.TotalKopecks != 800000 || sent.Guests != stay.Guests {
 		t.Fatalf("normalized %+v", sent)
 	}
 	h.clock.now = h.clock.now.Add(24 * time.Hour)

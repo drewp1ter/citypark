@@ -98,7 +98,7 @@ func validKey(key string) bool {
 func validReservation(r Reservation) bool {
 	in, e1 := time.Parse("2006-01-02", r.CheckIn)
 	out, e2 := time.Parse("2006-01-02", r.CheckOut)
-	capacity := map[string]int{"single": 1, "single-balcony": 1, "double-twin": 2, "double-euro": 2, "vip": 4}[r.RoomTypeID]
+	capacity := roomCapacity(r.RoomTypeID)
 	p := r.Price
 	if !validKey(r.ReservationID) || r.Status != "confirmed" || r.Guests <= 0 || r.Guests > capacity {
 		return false

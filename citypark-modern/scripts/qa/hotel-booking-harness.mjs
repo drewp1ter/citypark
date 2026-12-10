@@ -48,6 +48,11 @@ const reservation = {
 	confirmationEmailStatus: 'pending',
 }
 assert.equal(model.bookingStaySchema.safeParse(stay).success, true)
+for (const roomTypeId of ['single', 'single-balcony']) {
+	assert.equal(model.bookingStaySchema.safeParse({ ...stay, roomTypeId, guests: 1 }).success, true)
+	assert.equal(model.bookingStaySchema.safeParse({ ...stay, roomTypeId, guests: 2 }).success, true)
+	assert.equal(model.bookingStaySchema.safeParse({ ...stay, roomTypeId, guests: 3 }).success, false)
+}
 assert.equal(
 	model.bookingQuoteSchema.safeParse({ ...quote, expiresAt: '2026-11-22T22:12:06.31696893+03:00' }).success,
 	true
@@ -59,7 +64,7 @@ for (const patch of [
 	{ checkOut: '2026-12-01' },
 	{ checkOut: '2026-11-30' },
 	{ checkOut: '4000-01-01' },
-	{ guests: 2 },
+	{ guests: 0 },
 	{ guests: 1.5 },
 	{ extra: true },
 ])
@@ -132,7 +137,7 @@ assert.equal(await context.getBookingContext(), undefined)
 assert.notEqual(await context.getBookingContext(true), token)
 console.log('PASS signed context persistence, tamper rejection and cookie flags')
 
-let response, networkError, call
+let response, networkError, call, quoteForStay
 const api = load(
 	'src/entities/room/api/booking-api.ts',
 	{
@@ -146,7 +151,7 @@ const api = load(
 		fetch: async (url, init) => {
 			call = { url, init }
 			if (networkError) throw networkError
-			return response
+			return quoteForStay ? quoteForStay(JSON.parse(init.body)) : response
 		},
 	}
 )
@@ -158,6 +163,24 @@ assert.equal(call.init.redirect, 'error')
 assert.equal(call.init.headers['X-Hotel-Booking-Context'], token)
 response = json({ ...quote, guests: 2 })
 await assert.rejects(api.fetchBookingQuote(token, stay))
+const searchedRooms = []
+quoteForStay = (stay) => {
+	searchedRooms.push(stay.roomTypeId)
+	return json({ ...quote, ...stay })
+}
+const dates = { checkIn: stay.checkIn, checkOut: stay.checkOut }
+const twoGuestAvailability = await api.fetchStayAvailability({ ...dates, guests: 2 })
+for (const roomTypeId of ['single', 'single-balcony']) {
+	assert.ok(searchedRooms.includes(roomTypeId))
+	assert.equal(twoGuestAvailability[roomTypeId].state, 'available')
+	assert.equal(twoGuestAvailability[roomTypeId].price.total, quote.price.total)
+}
+searchedRooms.length = 0
+const threeGuestAvailability = await api.fetchStayAvailability({ ...dates, guests: 3 })
+assert.deepEqual(searchedRooms, ['vip'])
+for (const roomTypeId of ['single', 'single-balcony'])
+	assert.equal(threeGuestAvailability[roomTypeId].state, 'unavailable')
+quoteForStay = undefined
 response = json({ status: 'pending' }, 202)
 assert.equal((await api.bookingRequest('/reservations', token, request)).status, 'pending')
 response = json(reservation, 201)

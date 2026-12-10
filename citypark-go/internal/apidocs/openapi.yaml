@@ -273,7 +273,7 @@ components:
         roomTypeId: {type: string, enum: [single, single-balcony, double-twin, double-euro, vip]}
         checkIn: {type: string, format: date, description: Today or later in Europe/Moscow; years 0001–3999.}
         checkOut: {type: string, format: date, description: After checkIn; years 0001–3999; no business maximum stay/horizon.}
-        guests: {type: integer, minimum: 1, maximum: 4, description: 'Capacity: single/balcony 1, twin/Euro 2, VIP 4.'}
+        guests: {type: integer, minimum: 1, maximum: 4, description: 'Capacity: single/balcony and twin/Euro 2, VIP 4.'}
     HotelBookingGuest:
       type: object
       additionalProperties: false
