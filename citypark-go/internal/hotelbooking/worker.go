@@ -7,6 +7,7 @@ import (
 	"errors"
 	"html/template"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/drewp1ter/citypark-go/internal/settings"
@@ -49,15 +50,15 @@ func (w *Worker) ConfigureSMS(sender smsSender) {
 }
 
 func (w *Worker) Run(ctx context.Context) {
+	var staffPollers sync.WaitGroup
 	if w.telegram != nil {
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			runBookingPoller(ctx, w.tickTelegram)
-		}()
-		defer func() { <-done }()
+		staffPollers.Go(func() { runBookingPoller(ctx, w.tickTelegram) })
+	}
+	if w.service.store.queueStaffEmail {
+		staffPollers.Go(func() { runBookingPoller(ctx, w.tickStaffEmail) })
 	}
 	runBookingPoller(ctx, w.Tick)
+	staffPollers.Wait()
 }
 
 func runBookingPoller(ctx context.Context, tick func(context.Context)) {

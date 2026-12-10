@@ -13,16 +13,25 @@ import (
 )
 
 type Store struct {
-	db            store.DBTX
-	queueTelegram bool
+	db              store.DBTX
+	queueTelegram   bool
+	queueStaffEmail bool
 }
 
 func NewStore(db store.DBTX) *Store             { return &Store{db: db} }
 func NewStoreWithTelegram(db store.DBTX) *Store { return &Store{db: db, queueTelegram: true} }
 
+func NewStoreWithStaffEmail(db store.DBTX, queueTelegram bool) *Store {
+	return &Store{db: db, queueTelegram: queueTelegram, queueStaffEmail: true}
+}
+
 func (s *Store) transaction(ctx context.Context, fn func(*Store) error) error {
 	if db, ok := s.db.(*sqlx.DB); ok {
-		return store.InTx(ctx, db, func(tx *sqlx.Tx) error { return fn(NewStore(tx)) })
+		return store.InTx(ctx, db, func(tx *sqlx.Tx) error {
+			txStore := *s
+			txStore.db = tx
+			return fn(&txStore)
+		})
 	}
 	return fn(s)
 }
@@ -111,7 +120,7 @@ func (s *Store) limit(ctx context.Context, scope, hash string, now time.Time, wi
 	return err
 }
 
-// finish makes confirmation and its uniquely keyed outbox entry one local commit.
+// finish records the confirmed booking and its outbox entries in one local commit.
 func (s *Store) finish(ctx context.Context, a attemptRow, r Reservation, hasEmail bool, now time.Time) error {
 	raw, _ := json.Marshal(r)
 	return s.transaction(ctx, func(tx *Store) error {
@@ -131,10 +140,7 @@ func (s *Store) finish(ctx context.Context, a attemptRow, r Reservation, hasEmai
 		if err != nil {
 			return err
 		}
-		if !s.queueTelegram {
-			return nil
-		}
-		return tx.enqueueTelegram(ctx, key, telegramConfirmation, now)
+		return tx.enqueueStaffNotifications(ctx, key, staffConfirmation, now)
 	})
 }
 func (s *Store) reject(ctx context.Context, a attemptRow, code string) error {

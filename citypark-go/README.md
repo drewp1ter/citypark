@@ -197,6 +197,12 @@ atomically. SMTP retries use 30 seconds, 1 minute, 5 minutes, then 30 minutes;
 delivery is at-least-once. The worker reads the current hotel contact phone from
 site settings. Missing contact configuration keeps email pending.
 
+A separate staff email poller uses the current site contact email for confirmed
+bookings and cancellations first observed through the online cancellation API.
+It uses the same SMTP configuration and retry schedule as guest email.
+Changing the contact email redirects subsequent delivery attempts. The worker
+logs a sanitized pending warning when the address is missing or SMTP fails.
+
 Configure `HOTEL_BOOKING_TRUSTED_PROXIES` with comma-separated CIDRs only for
 trusted immediate proxies/website servers which securely build the forwarded IP
 chain. Empty means all forwarded IP headers are ignored. This setting is separate
@@ -216,6 +222,10 @@ SELECT count(*) AS email_backlog,
        max(attempts) AS max_delivery_attempts,
        extract(epoch FROM (now() - min(next_attempt_at))) AS oldest_due_seconds
 FROM hotel_booking_email_outbox WHERE state = 'pending' AND next_attempt_at <= now();
+SELECT count(*) AS staff_email_backlog,
+       max(attempts) AS max_delivery_attempts,
+       extract(epoch FROM (now() - min(next_attempt_at))) AS oldest_due_seconds
+FROM hotel_booking_staff_email_outbox WHERE NOT sent AND next_attempt_at <= now();
 ```
 
 Booking access logs redact paths and IPs; worker messages omit upstream/database/

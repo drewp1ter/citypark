@@ -286,3 +286,8 @@ Implementation plan: [My addresses](MY_ADDRESSES.md). Tasks 96–98 form one bac
 
 - [ ] [113 Approve paid orders before iiko submission](113-iiko-order-approval.md)
   - Verified migration 45 and the approval workflow against PostgreSQL. The app, order, iiko, and apidocs packages all pass with over 90% statement coverage. The full backend suite still has failures in the unchanged config and hotelbooking packages.
+
+## Hotel booking staff email
+
+- [x] [114 Email hotel booking alerts to staff](114-hotel-booking-staff-email.md) [106, 107]
+  - Added migration 47 and independent staff email delivery using the current site contact address. Restored startup validation for enabled 1C booking settings. Formatting, build, vet, the full serial suite, migration rollback and reapply, and staff email and Telegram integration tests with the race detector pass. Coverage for changed packages is hotelbooking 93.0%, app 91.7%, config 98.4%, and testutil 81.3%.

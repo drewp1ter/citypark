@@ -104,7 +104,7 @@ type bookingHarness struct {
 func newBooking(t *testing.T) *bookingHarness {
 	t.Helper()
 	db := testutil.NewDB(t)
-	_, err := db.Exec(`TRUNCATE hotel_booking_telegram_outbox,hotel_booking_email_outbox,hotel_booking_attempts,hotel_booking_quotes,hotel_booking_rate_limits; UPDATE rooms SET price_kopecks=400000`)
+	_, err := db.Exec(`UPDATE rooms SET price_kopecks=400000`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -604,14 +604,14 @@ func TestNoPIILogging(t *testing.T) {
 type testMailer struct {
 	calls          int
 	fail           bool
-	to, body, html string
+	to, subject    string
+	body, html     string
 	block, entered chan struct{}
 }
 
 func (m *testMailer) SendAlternative(ctx context.Context, to, subject, body, html string) error {
 	m.calls++
-	m.to, m.body = to, body
-	m.html = html
+	m.to, m.subject, m.body, m.html = to, subject, body, html
 	if m.entered != nil {
 		close(m.entered)
 		m.entered = nil

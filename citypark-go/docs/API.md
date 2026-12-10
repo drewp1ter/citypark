@@ -3975,6 +3975,9 @@ When available, `reservationNumber` is the booking document number assigned by 1
 
 When an email address is supplied, `confirmationEmailStatus` is `pending` or `sent`. For new bookings without email, `confirmationSmsStatus` is returned instead with the same values. For SMS, `sent` means SMS Aero accepted the message.
 Historical bookings without email can omit both fields. Sending failures keep the selected notification pending and cannot undo a committed booking. Delivery is at least once, so a lost provider acknowledgement can produce a duplicate message.
+
+A confirmed booking also queues a staff email to the site's contact address.
+The guest delivery status fields track only the guest confirmation.
 Confirmation includes reservation reference, room type, dates, guests, RUB total
 and hotel contact phone, with no payment link.
 
@@ -4043,9 +4046,10 @@ A 200 response contains `status` (`eligible`, `closed`, or `canceled`),
 contains `{"status":"pending"}`. Read the status again before showing success.
 Invalid links return 404. A status check during an outage returns 503.
 
-With `TELEGRAM_HOTEL_CHAT_ID` configured, a cancellation confirmed by
-1C through either endpoint queues a staff alert in the booking Telegram chat.
-Repeated status checks and cancellations reuse the same outbox entry.
+When either endpoint first observes a cancellation confirmed by 1C, it queues
+a staff email to the site's contact address and a Telegram alert when
+`TELEGRAM_HOTEL_CHAT_ID` is configured. Repeated status checks and cancellations
+reuse the same outbox entry for each channel.
 
 Enable links after deploying the 1C cancellation routes and verifying them with
 the restricted service role. Configure a stable, randomly generated

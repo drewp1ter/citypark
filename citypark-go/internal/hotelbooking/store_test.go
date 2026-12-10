@@ -59,3 +59,28 @@ func TestBookingMigration(t *testing.T) {
 		t.Fatalf("rollback count %d %v", count, err)
 	}
 }
+
+func TestStaffEmailMigration(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.NewContentDB(t)
+	provider, err := goose.NewProvider(goose.DialectPostgres, db.DB, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.DownTo(ctx, 46); err != nil {
+		t.Fatal(err)
+	}
+	var rolledBack bool
+	if err := db.Get(&rolledBack, `SELECT to_regclass('hotel_booking_staff_email_outbox') IS NULL
+		AND to_regclass('hotel_booking_telegram_outbox') IS NOT NULL
+		AND to_regclass('hotel_booking_email_outbox') IS NOT NULL`); err != nil || !rolledBack {
+		t.Fatalf("staff email migration rollback: %v, %v", rolledBack, err)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var present bool
+	if err := db.Get(&present, `SELECT to_regclass('hotel_booking_staff_email_outbox') IS NOT NULL`); err != nil || !present {
+		t.Fatalf("staff email migration apply: %v, %v", present, err)
+	}
+}

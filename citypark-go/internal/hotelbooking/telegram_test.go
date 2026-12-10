@@ -210,7 +210,7 @@ func TestBookingTelegramMessageFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	row := telegramRow{Result: result}
+	row := staffNotification{Result: result}
 	if err := w.sendTelegram(context.Background(), row); err != nil {
 		t.Fatal(err)
 	}

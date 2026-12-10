@@ -111,8 +111,8 @@ func New(cfg config.Config, db *sqlx.DB, log *slog.Logger, c clock.Clock, middle
 
 	bookingStore := hotelbooking.NewStore(db)
 	sendHotelTelegram := cfg.HotelBooking.Enabled && cfg.HotelBooking.TelegramChatID != ""
-	if sendHotelTelegram {
-		bookingStore = hotelbooking.NewStoreWithTelegram(db)
+	if cfg.HotelBooking.Enabled {
+		bookingStore = hotelbooking.NewStoreWithStaffEmail(db, sendHotelTelegram)
 	}
 	booking := hotelbooking.NewService(bookingStore, room.NewStore(db), hotelbooking.NewClient(cfg.HotelBooking.URL, cfg.HotelBooking.User, cfg.HotelBooking.Password, nil), c)
 	booking.EnableCancellation(cfg.CustomerPublicOrigin, cfg.HotelBooking.CancellationSecret)

@@ -96,6 +96,7 @@ For an existing installation, add the settings below to the active env files. Re
 
 - In `deploy/website.env`, set `HOTEL_BOOKING_COOKIE_SECRET` to the output of `openssl rand -hex 32`. Keep the same secret across releases so existing booking sessions remain valid.
 - In `deploy/backend.env`, set `HOTEL_BOOKING_ENABLED=true`, `ONEC_BOOKING_URL` to the production HTTPS endpoint ending in `/hs/booking/v1`, and `ONEC_BOOKING_USER` and `ONEC_BOOKING_PASSWORD` to the booking service credentials. Fill in `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM` for confirmation emails.
+- In the admin panel, verify the site contact address in **Контент → Настройки сайта → E-mail** before rollout. Staff emails for confirmed bookings and online cancellations use that address and the same SMTP settings. Changes to the address take effect on the next delivery attempt.
 
 Apply the runtime settings with `dc up -d --no-build --pull never --wait backend website`. Then open the public booking page and request a price for a room with known availability. A successful quote verifies the website can reach the booking service without creating a reservation. The website and backend health checks alone do not verify booking.
 

@@ -84,8 +84,11 @@ func (h *Handler) Cancellation(w http.ResponseWriter, r *http.Request) error {
 		return writeFailure(w, ErrUnavailable)
 	}
 	status, err := client.cancellation(r.Context(), r.Method, key)
-	if err == nil && status.Status == "canceled" && h.service.store.queueTelegram {
-		err = h.service.store.enqueueTelegram(r.Context(), key, telegramCancellation, h.service.clock.Now())
+	store := h.service.store
+	if err == nil && status.Status == "canceled" && (store.queueTelegram || store.queueStaffEmail) {
+		err = store.transaction(r.Context(), func(tx *Store) error {
+			return tx.enqueueStaffNotifications(r.Context(), key, staffCancellation, h.service.clock.Now())
+		})
 		if err != nil {
 			err = ErrUnavailable
 		}
