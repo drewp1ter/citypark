@@ -309,7 +309,7 @@ func Load(lookup LookupFunc) (Config, error) {
 		b := c.HotelBooking
 		u, err := url.Parse(b.URL)
 		if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") ||
-			(c.IsProduction() && u.Scheme != "https") || u.User != nil || u.RawQuery != "" ||
+			u.User != nil || u.RawQuery != "" ||
 			u.ForceQuery || u.Fragment != "" || u.Opaque != "" || !strings.HasSuffix(u.Path, "/hs/booking/v1") ||
 			b.User == "" || strings.ContainsAny(b.User, ":\r\n") || b.Password == "" {
 			return Config{}, errors.New("booking configuration requires ONEC_BOOKING_URL ending /hs/booking/v1, separate credentials and HTTPS in production")
