@@ -41,14 +41,8 @@ type DeliveryPoint struct {
 }
 
 type DeliveryAddress struct {
-	Type   string         `json:"type"` // "legacy"
-	Street DeliveryStreet `json:"street"`
-	House  string         `json:"house"`
-}
-
-type DeliveryStreet struct {
-	Name string `json:"name"`
-	City string `json:"city"`
+	Type  string `json:"type"` // "city"
+	Line1 string `json:"line1"`
 }
 
 type DeliveryDiscountsInfo struct {

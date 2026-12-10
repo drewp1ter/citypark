@@ -130,7 +130,7 @@ func TestCreateDeliveryWithAddress(t *testing.T) {
 	o := testOrder()
 	o.OrderServiceType = ServiceDeliveryByCourier
 	o.DeliveryPoint = &DeliveryPoint{Address: DeliveryAddress{
-		Type: "legacy", Street: DeliveryStreet{Name: "Ленина", City: "Белореченск"}, House: "5",
+		Type: "city", Line1: "Белореченск, Ленина, 5",
 	}}
 
 	if _, err := c.CreateDelivery(context.Background(), "tg-1", o); err != nil {
@@ -139,8 +139,7 @@ func TestCreateDeliveryWithAddress(t *testing.T) {
 	order, _ := s.body("/1/deliveries/create")["order"].(map[string]any)
 	point, _ := order["deliveryPoint"].(map[string]any)
 	addr, _ := point["address"].(map[string]any)
-	street, _ := addr["street"].(map[string]any)
-	if addr["type"] != "legacy" || addr["house"] != "5" || street["name"] != "Ленина" || street["city"] != "Белореченск" {
+	if len(addr) != 2 || addr["type"] != "city" || addr["line1"] != "Белореченск, Ленина, 5" {
 		t.Errorf("address = %v", addr)
 	}
 	if order["orderServiceType"] != ServiceDeliveryByCourier {

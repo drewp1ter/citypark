@@ -161,7 +161,7 @@ func deliveryOrder(o order.Order, s IikoOrderSettings, id string) (iiko.Delivery
 		full := o.Address.City + ", " + o.Address.Address
 		d.OrderServiceType = iiko.ServiceDeliveryByCourier
 		d.DeliveryPoint = &iiko.DeliveryPoint{
-			Address: iiko.DeliveryAddress{Type: "legacy", Street: iiko.DeliveryStreet{Name: s.Street, City: s.City}, House: s.House},
+			Address: iiko.DeliveryAddress{Type: "city", Line1: strings.Join([]string{s.City, s.Street, s.House}, ", ")},
 			Comment: full,
 		}
 		lines = append(lines, "Адрес: "+full)

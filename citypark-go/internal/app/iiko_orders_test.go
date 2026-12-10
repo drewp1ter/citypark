@@ -95,7 +95,7 @@ func TestDeliveryOrder(t *testing.T) {
 				ID: "guid", ExternalNumber: "7", Phone: "+79991234567",
 				OrderServiceType: iiko.ServiceDeliveryByCourier,
 				DeliveryPoint: &iiko.DeliveryPoint{
-					Address: iiko.DeliveryAddress{Type: "legacy", Street: iiko.DeliveryStreet{Name: "Гоголя", City: "Белореченск"}, House: "61"},
+					Address: iiko.DeliveryAddress{Type: "city", Line1: "Белореченск, Гоголя, 61"},
 					Comment: "Белореченск, ул. Мира, 5",
 				},
 				Comment:  "Заказ с сайта №7, оплачен онлайн\nКо времени: 18:30\nАдрес: Белореченск, ул. Мира, 5\nДоставка: 150 ₽ (оплачена)\nКомментарий: Без лука",
