@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signIn } from './helpers'
 
 /** The card of one block, found by its key caption. */
@@ -73,6 +73,57 @@ test('adds a line to a list on the hotel page and removes it again', async ({ pa
 	await expect(page.getByText('Сохранено').last()).toBeVisible()
 	await page.reload()
 	await expect(card(page, key).getByRole('listitem')).toHaveCount(before)
+})
+
+test('edits restaurant text and photo metadata and keeps them after a reload', async ({ page }) => {
+	await signIn(page)
+	await page.getByRole('link', { name: 'Ресторан', exact: true }).click()
+	await expect(page).toHaveURL(/\/content\/restaurant$/)
+	await expect(page.getByRole('heading', { name: 'Ресторан', exact: true })).toBeVisible()
+	await expect(page.getByRole('link', { name: 'Открыть на сайте ↗' })).toHaveAttribute('href', /\/restaurant$/)
+
+	const leadKey = 'restaurant.hero.lead'
+	const hallKey = 'restaurant.hero.hall-photo'
+	const lead = card(page, leadKey)
+	const hall = card(page, hallKey)
+	const leadInput = lead.getByRole('textbox')
+	const altInput = hall.getByRole('textbox', { name: 'Описание фото (alt)' })
+	const leadSave = lead.getByRole('button', { name: /^Сохранить/ })
+	const hallSave = hall.getByRole('button', { name: /^Сохранить/ })
+	const originalLead = await leadInput.inputValue()
+	const originalAlt = await altInput.inputValue()
+	const changed = `Тест ${Date.now()}`
+
+	async function save(key: string, button: Locator) {
+		const [response] = await Promise.all([
+			page.waitForResponse(
+				(response) => response.request().method() === 'PUT' && response.url().endsWith(`/content/blocks/${key}`)
+			),
+			button.click(),
+		])
+		expect(response.ok()).toBe(true)
+		await expect(button).toBeDisabled()
+	}
+
+	try {
+		await leadInput.fill(changed)
+		await save(leadKey, leadSave)
+		await altInput.fill(changed)
+		await save(hallKey, hallSave)
+
+		await page.reload()
+		await expect(leadInput).toHaveValue(changed)
+		await expect(altInput).toHaveValue(changed)
+	} finally {
+		await leadInput.fill(originalLead)
+		if (await leadSave.isEnabled()) await save(leadKey, leadSave)
+		await altInput.fill(originalAlt)
+		if (await hallSave.isEnabled()) await save(hallKey, hallSave)
+
+		await page.reload()
+		await expect(leadInput).toHaveValue(originalLead)
+		await expect(altInput).toHaveValue(originalAlt)
+	}
 })
 
 test('shows the server error for an unknown price placeholder', async ({ page }) => {

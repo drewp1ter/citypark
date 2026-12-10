@@ -3597,7 +3597,7 @@ export interface paths {
         };
         /**
          * List content blocks
-         * @description Role: public. Ordered by page, sort and key. `?page=home` keeps one page; an unknown page gives `[]`. Replace the price placeholders (`{{smokingFine}}`, ...) in `text`, `lines` and `richtext` values before showing them.
+         * @description Role: public. Ordered by page, sort and key. Filter by `home`, `hotel`, or `restaurant` using the `page` parameter. An unknown page gives `[]`. Replace price placeholders (`{{smokingFine}}`, ...) in `text`, `lines` and `richtext` values before showing them.
          */
         get: {
             parameters: {
@@ -5657,7 +5657,7 @@ export interface components {
              * @description After checkIn; years 0001–3999; no business maximum stay/horizon.
              */
             checkOut: string;
-            /** @description Capacity: single/balcony 1, twin/Euro 2, VIP 4. */
+            /** @description Capacity: single/balcony and twin/Euro 2, VIP 4. */
             guests: number;
         };
         HotelBookingGuest: {

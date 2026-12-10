@@ -3,7 +3,7 @@ import { api, unwrap } from '../../shared/api'
 import { toRequest, type BlockDraft } from './model/draft'
 import type { ApiBlock } from './model/sections'
 
-export type ContentPage = 'home' | 'hotel'
+export type ContentPage = 'home' | 'hotel' | 'restaurant'
 
 export function pageContentQuery(page: ContentPage) {
 	return queryOptions({

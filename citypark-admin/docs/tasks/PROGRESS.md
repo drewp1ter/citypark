@@ -108,6 +108,11 @@ Implementation plan: [Promo codes](../../../citypark-go/docs/tasks/PROMOCODES.md
   - Implementation, regenerated API types, check (308 unit tests), production build and four isolated visibility browser tests pass at 390/1440px in light/dark themes (2026-11-17). Hidden dishes remain searchable/editable with a read-only iiko status.
   - Owner-started backend is reachable. Four real-backend browser flows pass at 390/1440px in both themes: sign-in, all 259 dishes retained, search and description editor access. Live data has no individually hidden dishes; isolated browser tests cover hidden labels, retained staff controls and simultaneous manual blocks. Only sign-in and read requests were sent; no catalog writes/syncs, orders, payments or deployment performed.
 
+## Restaurant page content
+
+- [ ] [41 Edit the restaurant page](41-restaurant-content.md) [backend 115; website 77]
+  - Checks and production build pass. The Playwright save-and-reload flow is pending because the configured API refuses connections.
+
 ## iiko stop list
 
 - [x] [38 Mark dishes and categories on the iiko stop list](38-iiko-stop-list-markers.md) [backend 111]

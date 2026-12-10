@@ -9,8 +9,8 @@ import { toSections } from '../model/sections'
 import { BlockEditor } from './block-editor'
 
 const LEAVE_MESSAGE = 'Есть несохранённые изменения. Уйти без сохранения?'
-const TITLES: Record<ContentPage, string> = { home: 'Главная', hotel: 'Отель' }
-const SITE_PATHS: Record<ContentPage, string> = { home: '/', hotel: '/hotel' }
+const TITLES: Record<ContentPage, string> = { home: 'Главная', hotel: 'Отель', restaurant: 'Ресторан' }
+const SITE_PATHS: Record<ContentPage, string> = { home: '/', hotel: '/hotel', restaurant: '/restaurant' }
 
 /** All sections open on a desktop, only the first one on a phone. */
 function initialExpanded(names: string[]): Set<Key> {

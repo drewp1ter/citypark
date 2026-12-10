@@ -15,6 +15,7 @@ export const contentNavItems: NavItem[] = [
 	{ label: 'Новости', to: '/content/news' },
 	{ label: 'Главная', to: '/content/home' },
 	{ label: 'Отель', to: '/content/hotel' },
+	{ label: 'Ресторан', to: '/content/restaurant' },
 	{ label: 'Настройки сайта', to: '/content/settings' },
 	{ label: 'Цены отеля', to: '/content/hotel-prices' },
 ]

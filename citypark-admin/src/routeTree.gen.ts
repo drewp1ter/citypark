@@ -22,6 +22,7 @@ import { Route as AppContentHomeRouteImport } from './routes/_app/content/home'
 import { Route as AppContentHotelRouteImport } from './routes/_app/content/hotel'
 import { Route as AppContentHotelPricesRouteImport } from './routes/_app/content/hotel-prices'
 import { Route as AppContentNewsRouteImport } from './routes/_app/content/news'
+import { Route as AppContentRestaurantRouteImport } from './routes/_app/content/restaurant'
 import { Route as AppContentRoomsRouteImport } from './routes/_app/content/rooms'
 import { Route as AppContentSettingsRouteImport } from './routes/_app/content/settings'
 import { Route as AppDevImageFieldRouteImport } from './routes/_app/dev.image-field'
@@ -97,6 +98,11 @@ const AppContentNewsRoute = AppContentNewsRouteImport.update({
   path: '/content/news',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContentRestaurantRoute = AppContentRestaurantRouteImport.update({
+  id: '/content/restaurant',
+  path: '/content/restaurant',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppContentRoomsRoute = AppContentRoomsRouteImport.update({
   id: '/content/rooms',
   path: '/content/rooms',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/content/hotel': typeof AppContentHotelRoute
   '/content/hotel-prices': typeof AppContentHotelPricesRoute
   '/content/news': typeof AppContentNewsRoute
+  '/content/restaurant': typeof AppContentRestaurantRoute
   '/content/rooms': typeof AppContentRoomsRoute
   '/content/settings': typeof AppContentSettingsRoute
   '/dev/image-field': typeof AppDevImageFieldRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/content/hotel': typeof AppContentHotelRoute
   '/content/hotel-prices': typeof AppContentHotelPricesRoute
   '/content/news': typeof AppContentNewsRoute
+  '/content/restaurant': typeof AppContentRestaurantRoute
   '/content/rooms': typeof AppContentRoomsRoute
   '/content/settings': typeof AppContentSettingsRoute
   '/dev/image-field': typeof AppDevImageFieldRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/_app/content/hotel': typeof AppContentHotelRoute
   '/_app/content/hotel-prices': typeof AppContentHotelPricesRoute
   '/_app/content/news': typeof AppContentNewsRoute
+  '/_app/content/restaurant': typeof AppContentRestaurantRoute
   '/_app/content/rooms': typeof AppContentRoomsRoute
   '/_app/content/settings': typeof AppContentSettingsRoute
   '/_app/dev/image-field': typeof AppDevImageFieldRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/content/hotel'
     | '/content/hotel-prices'
     | '/content/news'
+    | '/content/restaurant'
     | '/content/rooms'
     | '/content/settings'
     | '/dev/image-field'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/content/hotel'
     | '/content/hotel-prices'
     | '/content/news'
+    | '/content/restaurant'
     | '/content/rooms'
     | '/content/settings'
     | '/dev/image-field'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/_app/content/hotel'
     | '/_app/content/hotel-prices'
     | '/_app/content/news'
+    | '/_app/content/restaurant'
     | '/_app/content/rooms'
     | '/_app/content/settings'
     | '/_app/dev/image-field'
@@ -396,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppContentNewsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/content/restaurant': {
+      id: '/_app/content/restaurant'
+      path: '/content/restaurant'
+      fullPath: '/content/restaurant'
+      preLoaderRoute: typeof AppContentRestaurantRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/content/rooms': {
       id: '/_app/content/rooms'
       path: '/content/rooms'
@@ -493,6 +512,7 @@ interface AppRouteChildren {
   AppContentHotelRoute: typeof AppContentHotelRoute
   AppContentHotelPricesRoute: typeof AppContentHotelPricesRoute
   AppContentNewsRoute: typeof AppContentNewsRoute
+  AppContentRestaurantRoute: typeof AppContentRestaurantRoute
   AppContentRoomsRoute: typeof AppContentRoomsRoute
   AppContentSettingsRoute: typeof AppContentSettingsRoute
   AppDevImageFieldRoute: typeof AppDevImageFieldRoute
@@ -516,6 +536,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContentHotelRoute: AppContentHotelRoute,
   AppContentHotelPricesRoute: AppContentHotelPricesRoute,
   AppContentNewsRoute: AppContentNewsRoute,
+  AppContentRestaurantRoute: AppContentRestaurantRoute,
   AppContentRoomsRoute: AppContentRoomsRoute,
   AppContentSettingsRoute: AppContentSettingsRoute,
   AppDevImageFieldRoute: AppDevImageFieldRoute,
