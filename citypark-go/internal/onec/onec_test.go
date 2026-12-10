@@ -273,6 +273,18 @@ func TestHotelDaily(t *testing.T) {
 	}
 }
 
+func TestHotelDailyUTF8BOM(t *testing.T) {
+	f := newFixture(t, http.StatusOK, "\uFEFF"+`[{"Date":"20.10.2026","Sum":5000}]`, false)
+	code, out := f.get(t, f.admin, "/reports/hotel/daily?from=2026-10-20&to=2026-10-20")
+	want := map[string]any{
+		"days":  []any{map[string]any{"date": "2026-10-20", "sum": 5000.0}},
+		"total": 5000.0,
+	}
+	if code != http.StatusOK || !reflect.DeepEqual(out, want) {
+		t.Errorf("got %d %v, want 200 %v", code, out, want)
+	}
+}
+
 func TestHotelDailyInvalidDate(t *testing.T) {
 	f := newFixture(t, 200, `[{"Date":"2026-10-20","Sum":5}]`, false)
 	code, out := f.get(t, f.admin, "/reports/hotel/daily?from=2026-10-20&to=2026-10-22")

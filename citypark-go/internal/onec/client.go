@@ -2,6 +2,7 @@
 package onec
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -97,7 +98,13 @@ func (c *Client) get(ctx context.Context, report string, from, to time.Time, dst
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("onec: %s: status %d", report, resp.StatusCode)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(dst); err != nil {
+	// 1C can prefix its JSON responses with a UTF-8 byte order mark.
+	const bom = "\uFEFF"
+	body := bufio.NewReader(resp.Body)
+	if prefix, _ := body.Peek(len(bom)); string(prefix) == bom {
+		_, _ = body.Discard(len(bom))
+	}
+	if err := json.NewDecoder(body).Decode(dst); err != nil {
 		return fmt.Errorf("onec: decode %s: %w", report, err)
 	}
 	return nil
